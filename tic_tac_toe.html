@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Multiplayer Tic-Tac-Toe</title>
+  
+  <style>
+    :root {
+      --color-ivory-bg: #FFFDF9;
+      --color-ivory-card: #F9F5EB;
+      --color-gold: #D4AF37;
+      --color-gold-hover: #AA841B;
+      --color-bronze-x: #A3704C;
+      --color-bronze-o: #6E473B;
+      --color-text-main: #5C4A3C;
+      --color-text-muted: #8C7662;
+      --color-border: #E8DFD0;
+      --color-win-bg: #EADBC8;
+      --radius-custom: 12px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--color-ivory-bg);
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+    }
+
+    .setup-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      gap: 1.5rem;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .setup-card {
+      background: var(--color-ivory-card);
+      border: 1px solid var(--color-border);
+      padding: 2rem;
+      border-radius: var(--radius-custom);
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(212, 175, 55, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: var(--color-ivory-bg);
+      color: var(--color-text-main);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .avatar-option {
+      font-size: 30px;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      transition: all 0.2s;
+      background: var(--color-ivory-bg);
+    }
+
+    .avatar-option.selected {
+      border-color: var(--color-gold);
+      background: var(--color-win-bg);
+    }
+
+    .game-container {
+      padding: 1.5rem 1rem; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center;
+      gap: 1.5rem;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+
+    .status-text {
+      font-size: clamp(18px, 5vw, 22px);
+      font-weight: 600; 
+      color: var(--color-text-main);
+      letter-spacing: 0.5px;
+      text-align: center;
+      min-height: 33px;
+    }
+
+    /* Wrap the board to allow the relative absolute positioning of the strike line */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .board-grid {
+      display: grid; 
+      grid-template-columns: repeat(3, minmax(75px, 100px)); 
+      grid-template-rows: repeat(3, minmax(75px, 100px));
+      gap: 8px;
+      background-color: var(--color-border);
+      padding: 8px;
+      border-radius: var(--radius-custom);
+      box-shadow: 0 4px 20px rgba(212, 175, 55, 0.08);
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .cell {
+      background: var(--color-ivory-bg);
+      border: none;
+      border-radius: 8px;
+      font-size: clamp(32px, 10vw, 46px);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      transition: all 0.2s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (hover: hover) {
+      .cell:hover { 
+        background: var(--color-ivory-card); 
+        transform: scale(1.02);
+      }
+    }
+    
+    .cell.x { color: var(--color-bronze-x); }
+    .cell.o { color: var(--color-bronze-o); }
+    
+    .cell.win { 
+      background: var(--color-win-bg); 
+    }
+
+    /* Win Line Base Styles */
+    #win-line {
+      position: absolute;
+      background-color: var(--color-gold);
+      border-radius: 4px;
+      z-index: 10;
+      transition: all 0.3s ease-out;
+      display: none;
+    }
+
+    /* Horizontal Lines */
+    .line-h-0 { display: block !important; left: 5%; top: 16.5%; width: 90%; height: 6px; }
+    .line-h-1 { display: block !important; left: 5%; top: 50%; width: 90%; height: 6px; transform: translateY(-50%); }
+    .line-h-2 { display: block !important; left: 5%; top: 83.5%; width: 90%; height: 6px; }
+
+    /* Vertical Lines */
+    .line-v-0 { display: block !important; left: 16.5%; top: 5%; height: 90%; width: 6px; }
+    .line-v-1 { display: block !important; left: 50%; top: 5%; height: 90%; width: 6px; transform: translateX(-50%); }
+    .line-v-2 { display: block !important; left: 83.5%; top: 5%; height: 90%; width: 6px; }
+
+    /* Diagonal Lines */
+    .line-d-main { display: block !important; left: 10%; top: 10%; width: 113%; height: 6px; transform: rotate(45deg); transform-origin: top left; }
+    .line-d-anti { display: block !important; right: 10%; top: 10%; width: 113%; height: 6px; transform: rotate(-45deg); transform-origin: top right; }
+
+    .score-board {
+      display: flex; 
+      gap: 10px; 
+      align-items: center;
+      width: 100%;
+    }
+
+    .score-card {
+      flex: 1;
+      background: var(--color-ivory-card); 
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-custom); 
+      padding: 0.5rem 0.25rem; 
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: clamp(10px, 2.5vw, 12px); 
+      font-weight: 600;
+      color: var(--color-text-muted);
+      margin-bottom: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .score-avatar { font-size: 20px; }
+    .score-value { font-size: clamp(18px, 5vw, 24px); font-weight: 700; }
+
+    #xscore { color: var(--color-bronze-x); }
+    #dscore { color: var(--color-text-muted); }
+    #oscore { color: var(--color-bronze-o); }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      align-items: center;
+    }
+
+    .primary-btn {
+      font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+      padding: 0.75rem 2rem; background: var(--color-gold); color: #FFF; border: none;
+      border-radius: var(--radius-custom); cursor: pointer; transition: background 0.2s;
+      box-shadow: 0 4px 12px rgba(214, 175, 55, 0.2);
+      width: 100%; max-width: 200px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .primary-btn:hover { background: var(--color-gold-hover); }
+
+    .secondary-btn {
+      font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+      background: transparent; color: var(--color-text-muted); border: 1px solid var(--color-border);
+      padding: 0.5rem 1.5rem; border-radius: var(--radius-custom); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .secondary-btn:hover { background: var(--color-ivory-card); color: var(--color-text-main); }
+  </style>
+</head>
+<body>
+
+<h2 class="sr-only">Tic-Tac-Toe game — play against another person or yourself</h2>
+<script src="/socket.io/socket.io.js"></script>
+
+<div id="setupLayout" class="setup-screen">
+  <h2 style="color: var(--color-text-main); font-weight: 700;">Join Game</h2>
+  <div class="setup-card">
+    <input type="text" id="usernameInput" class="input-field" placeholder="Enter Your Name..." maxlength="12">
+    <div style="font-size: 14px; font-weight: 600; color: var(--color-text-muted);">Choose an Avatar:</div>
+    <div class="avatar-grid">
+      <div class="avatar-option selected" onclick="selectAvatar(this, '🦊')">🦊</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🦁')">🦁</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🐼')">🐼</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🐸')">🐸</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🐙')">🐙</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🦄')">🦄</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '🤖')">🤖</div>
+      <div class="avatar-option" onclick="selectAvatar(this, '👽')">👽</div>
+    </div>
+    <button class="primary-btn" style="max-width: 100%; margin-top: 10px;" onclick="joinGame()">Enter Arena</button>
+  </div>
+</div>
+
+<div id="gameLayout" class="game-container" style="display: none;">
+  <div id="status" class="status-text">Connecting to server...</div>
+
+  <div class="board-wrapper">
+    <div id="win-line"></div>
+    <div id="board" class="board-grid"></div>
+  </div>
+
+  <div class="score-board">
+    <div class="score-card">
+      <div class="score-label">
+        <span id="xAvatar" class="score-avatar">👤</span>
+        <span id="xName">Player X</span>
+      </div>
+      <div id="xscore" class="score-value">0</div>
+    </div>
+    <div class="score-card">
+      <div class="score-label">🤝<br>Draws</div>
+      <div id="dscore" class="score-value">0</div>
+    </div>
+    <div class="score-card">
+      <div class="score-label">
+        <span id="oAvatar" class="score-avatar">👤</span>
+        <span id="oName">Player O</span>
+      </div>
+      <div id="oscore" class="score-value">0</div>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button id="restart" class="primary-btn" style="display: none;">Next Round</button>
+    <button id="leaveRoom" class="secondary-btn">Leave / Reset Room</button>
+  </div>
+</div>
+
+<script>
+const socket = io();
+let board, current, done, myRole = null;
+let chosenAvatar = '🦊';
+
+function selectAvatar(element, emoji) {
+  document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+  element.classList.add('selected');
+  chosenAvatar = emoji;
+}
+
+function joinGame() {
+  const nameInput = document.getElementById('usernameInput').value.trim();
+  socket.emit('registerPlayer', { name: nameInput || "Anonymous", avatar: chosenAvatar });
+  document.getElementById('setupLayout').style.display = 'none';
+  document.getElementById('gameLayout').style.display = 'flex';
+}
+
+socket.on('assignRole', (role) => { myRole = role; });
+
+socket.on('gameState', (state) => {
+  board = state.board;
+  current = state.current;
+  done = state.done;
+  
+  document.getElementById('xName').textContent = state.playerDetails.X.name || "Waiting...";
+  document.getElementById('xAvatar').textContent = state.playerDetails.X.avatar || "👤";
+  document.getElementById('oName').textContent = state.playerDetails.O.name || "Waiting...";
+  document.getElementById('oAvatar').textContent = state.playerDetails.O.avatar || "👤";
+  document.getElementById('xscore').textContent = state.scores.X;
+  document.getElementById('oscore').textContent = state.scores.O;
+  document.getElementById('dscore').textContent = state.scores.D;
+  
+  render();
+
+  // Reset Win Line classes
+  const lineEl = document.getElementById('win-line');
+  lineEl.className = '';
+
+  document.getElementById('restart').style.display = done ? 'block' : 'none';
+
+  if (done) {
+    if (state.winner === 'D') {
+      document.getElementById('status').textContent = "It's a draw!";
+    } else {
+      document.getElementById('status').textContent = `${state.playerDetails[state.winner].name} wins!`;
+      state.winPattern.forEach(idx => document.getElementById('board').children[idx].classList.add('win'));
+      if(state.winLineClass) lineEl.classList.add(state.winLineClass);
+    }
+  } else if (!state.active) {
+    document.getElementById('status').textContent = 'Waiting for an opponent to join...';
+  } else {
+    if (myRole === 'Spectator') {
+      document.getElementById('status').textContent = `Spectating: Turn belongs to ${state.playerDetails[current].name}`;
+    } else {
+      document.getElementById('status').textContent = current === myRole ? "Your turn!" : `${state.playerDetails[current].name}'s turn`;
+    }
+  }
+});
+
+function render() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  board.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (v ? ' ' + v.toLowerCase() : '');
+    cell.textContent = v;
+    cell.onclick = () => { if (!done && !board[i] && current === myRole) socket.emit('move', i); };
+    el.appendChild(cell);
+  });
+}
+
+document.getElementById('restart').onclick = () => { socket.emit('restart'); };
+document.getElementById('leaveRoom').onclick = () => { window.location.reload(); };
+</script>
+</body>
+</html>
